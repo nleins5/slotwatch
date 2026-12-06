@@ -1,0 +1,26 @@
+dataset:
+  raw_dir: "data/raw/ieee_cis.nosync"             # untouched original CSV files
+  processed_dir: "data/processed/ieee_cis.nosync" # ZSTD Parquet + engineered feature tables
+  train_ratio: 0.70   # 70% earliest transactions for model training
+  val_ratio: 0.15     # next 15%: early stopping, thresholds, ablations
+  # remaining 15% latest transactions = held-out test, scored once for the final model
+
+features:
+  label_delay_days: 7.0     # ASSUMPTION: confirmed-fraud labels arrive this long after the event
+  max_device_accounts: 15   # prune generic device fingerprints shared by more accounts than this
+  max_holder_accounts: 25   # prune bank-wide card holders shared by more accounts than this
+
+training:
+  seeds: [0, 1, 2]          # seed 0 is the deployed scorer; the others only measure variance
+
+evaluation:
+  target_fpr: 0.005        # SUSPEND budget: at most 0.5% of clean transactions
+  challenge_fpr: 0.030     # CHALLENGE budget: at most 3.0% of clean transactions
+
+costs:                      # ASSUMPTIONS for illustration, not facts about any company
+  false_positive_suspend_usd: 120.0   # support + churn cost of wrongly suspending a clean user
+  false_positive_challenge_usd: 2.5   # friction cost of a step-up (2FA / re-verify) prompt
+  challenge_deterrence_rate: 0.75     # share of fraudsters stopped by a step-up challenge
+
+artifacts:
+  export_dir: "artifacts/ieee_cis_guard"
